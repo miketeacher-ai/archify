@@ -838,6 +838,53 @@
     }
     return h;
   }
+  function findingComparisonHtml(findingId) {
+    var comparison = data.overview && data.overview.review && data.overview.review.comparison;
+    var status, detail = '', state = 'limited';
+    if (!comparison) {
+      status = tr('Comparison context is unavailable. Missing findings do not establish a fix.');
+    } else if (comparison.comparable === false) {
+      status = tr('Not directly comparable');
+      detail = tr('Configuration, grouping, model or coverage changed. Missing findings do not establish a fix.');
+      state = 'limited';
+    } else if (comparison.comparable !== true) {
+      status = tr('Comparison context is unavailable. Missing findings do not establish a fix.');
+    } else if ((comparison.notDetected || []).some(function (finding) { return finding.id === findingId; })) {
+      status = tr('No longer detected');
+      detail = tr('No longer detected does not prove a fix; verify source changes and project tests.');
+      state = 'not-detected';
+    } else if ((comparison.evidenceChanged || []).indexOf(findingId) !== -1) {
+      status = tr('Evidence changed');
+      detail = tr("This finding's evidence changed in the comparison.");
+      state = 'changed';
+    } else if ((comparison.new || []).indexOf(findingId) !== -1) {
+      status = tr('This finding is new in the current comparison.');
+      state = 'new';
+    } else {
+      status = tr('This finding is unchanged in the comparison.');
+      state = 'unchanged';
+    }
+    return '<section class="finding-comparison-outcome ' + state + '" role="status" aria-label="' + esc(tr('Finding comparison')) + '"><h4>' + esc(tr('Finding comparison')) + '</h4><b>' + esc(status) + '</b>' + (detail ? '<p class="ev">' + esc(detail) + '</p>' : '') + '</section>';
+  }
+  function missingFindingComparisonHtml(savedFinding) {
+    var comparison = data.overview && data.overview.review && data.overview.review.comparison;
+    var noLongerDetected = comparison && comparison.comparable === true
+      && (comparison.notDetected || []).some(function (finding) { return finding.id === savedFinding.id; });
+    var state = noLongerDetected ? 'not-detected' : 'limited';
+    var status = noLongerDetected ? tr('No longer detected')
+      : comparison && comparison.comparable === false ? tr('Not directly comparable')
+        : tr('Comparison context is unavailable. Missing findings do not establish a fix.');
+    var detail = noLongerDetected ? tr('No longer detected does not prove a fix; verify source changes and project tests.')
+      : comparison && comparison.comparable === false ? tr('Configuration, grouping, model or coverage changed. Missing findings do not establish a fix.')
+        : tr('Comparison context is unavailable. Missing findings do not establish a fix.');
+    var reasons = comparison && comparison.comparable !== true && comparison.reasons || [];
+    if (reasons.length) detail += ' ' + reasons.map(function (reason) {
+      return typeof reason === 'string' ? tr(reason) : tr(reason && (reason.message || reason.code) || '');
+    }).join(' ');
+    var title = savedFinding.title || savedFinding.code || savedFinding.id;
+    var identity = [savedFinding.code, savedFinding.severity && tr(savedFinding.severity), savedFinding.where].filter(Boolean).join(' · ');
+    return '<section class="missing-finding-outcome finding-comparison-outcome ' + state + '" role="status" aria-label="' + esc(tr('Finding comparison')) + '"><h4>' + esc(tr('Previous selected finding')) + '</h4><b>' + esc(title) + '</b>' + (identity ? '<p class="ev">' + esc(identity) + '</p>' : '') + '<strong>' + esc(status) + '</strong><p class="ev">' + esc(detail) + '</p></section>';
+  }
   function componentRelations(drift) {
     if (!drift) return '';
     var labels = new Map(drift.components.map(function (component) { return [component.id, component.label]; }));
@@ -1268,7 +1315,7 @@
       if (f.message !== findingTitle(f)) h += '<div class="external-message">' + esc(f.message) + '</div>';
       h += ("<dl class=\"external-facts evidence-state\">" + "<div>" + "<dt>" + tr("Source snapshot") + "</dt>" + "<dd>" + tr("Captured at analysis time") + "</dd>" + "</div>" + "<div>" + "<dt>" + tr("Report binding") + "</dt>" + "<dd>") + esc(bindingLabel(f.external.binding)) + '</dd></div></dl>';
       if (f.external.binding !== 'verified') h += '<p class="external-notice">' + (f.external.binding === 'changed' ? tr("The report describes an older source version. Regenerate the source report before accepting this finding.") : tr("The report is not bound to a verified source version. Check the claim against current code; this limitation is included in the task.")) + '</p>';
-      h += evidencePreview(f) + reviewHtmlForFinding(f)
+      h += evidencePreview(f) + reviewHtmlForFinding(f) + findingComparisonHtml(id)
         + '<section class="finding-workflow">' + taskHtml(f) + verificationHtml() + '</section>' + externalProvenance(f);
       if (!standalone && !(f.componentIds || []).length) h += ("<p class=\"ev\">" + tr("Not mapped to this diagram. The source location and task remain available.") + "</p>");
     } else {
@@ -1279,7 +1326,7 @@
       : f.code === 'architecture/boundary' ? tr("These imports break a boundary declared in the analysis config. The rule comes from the config, not from the diagram.")
       : f.code === 'coupling/internal-leak' ? (f.evidence && f.evidence.entrySource === 'config' ? tr("These imports bypass the entry files declared in the analysis config.") : tr("Other modules depend on this module's internal files, so moving or renaming any of them breaks importers. Deep imports can be a deliberate convention; this is a signal, not a defect."))
       : f.code === 'complexity/function' ? tr("Cyclomatic complexity counts independent paths through the function. A high count is a maintenance signal, not a defect.") : lvl.text;
-    h += '<div class="level"><b>' + esc(tr(lvl.name)) + '</b> — ' + esc(findingWhat(f)) + (f.code === 'redundancy/duplicate-block' ? '' : '<br>' + esc(explanation)) + '</div>' + locationHtml;
+    h += '<div class="level"><b>' + esc(tr(lvl.name)) + '</b> — ' + esc(findingWhat(f)) + (f.code === 'redundancy/duplicate-block' ? '' : '<br>' + esc(explanation)) + '</div>' + locationHtml + findingComparisonHtml(id);
     h += (f.code === 'redundancy/duplicate-block' ? '' : quickHandoff(f)) + ("<div class=\"k evidence-label\">" + tr("Code evidence") + "</div>") + evidencePreview(f) + reviewHtmlForFinding(f);
     if (f.code === 'redundancy/duplicate-block') h += quickHandoff(f);
     h += nextStepHtml(f) + '<section class="finding-workflow">' + taskHtml(f) + verificationHtml() + '</section>';
@@ -1826,10 +1873,15 @@
   }
   function captureReading(active) {
     var pane = visibleReaderPage();
+    var selectedFinding = reading.kind === 'finding' ? findingById[reading.id] : null;
     return {
       reading: reading, open: !flyMode || flyOpen, collapsed: readerCollapsed, sourceOpen: pane === codePane,
       filters: Object.assign({}, filters), listScroll: overviewMode === 'findings' && pane === overview ? overview.scrollTop : listScroll,
       view: root.getAttribute('data-bauify-views'), scroll: pane.scrollTop,
+      selectedFinding: selectedFinding ? {
+        id: selectedFinding.id, title: findingTitle(selectedFinding), code: selectedFinding.code,
+        severity: selectedFinding.severity, where: findingWhere(selectedFinding)
+      } : null,
       sourceRef: pane === codePane ? (function () {
         var ref = reading.kind === 'edge' ? panel.querySelector('.fly-ev.active') : detail.querySelector('.ref.active');
         return ref ? sourceIdentity(ref) : null;
@@ -1873,9 +1925,20 @@
       if (byId[page.id].indicators.items.some(function (item) { return item.key === page.key; })) showDetail(byId[page.id], page.key);
       else missing = true;
     }
-    else if (saved.open && page.kind === 'finding' && Object.hasOwn(findingById, page.id)) {
-      findingReturn = saved.findingReturn;
-      showFinding(page.id, page.parent);
+    else if (saved.open && page.kind === 'finding') {
+      if (Object.hasOwn(findingById, page.id)) {
+        findingReturn = saved.findingReturn;
+        showFinding(page.id, page.parent);
+      } else {
+        missing = true;
+        showOverview();
+        if (saved.selectedFinding && saved.selectedFinding.id === page.id) {
+          var outcome = missingFindingComparisonHtml(saved.selectedFinding);
+          var header = overview.querySelector('.workbench-header');
+          if (header) header.insertAdjacentHTML('afterend', outcome);
+          else overview.insertAdjacentHTML('afterbegin', outcome);
+        }
+      }
     } else if (saved.open && page.kind === 'findings') showFindings();
     else if (saved.open && page.kind === 'sources') showSources();
     else if (saved.open && page.kind === 'edge' && Object.hasOwn(byId, page.from) && Object.hasOwn(byId, page.to) && (codeEdgeByKey[page.from + '>' + page.to] || svg && Array.from(svg.querySelectorAll('path[data-edge-from][data-edge-to]')).some(function (edge) { return edge.getAttribute('data-edge-from') === page.from && edge.getAttribute('data-edge-to') === page.to; }))) showEdge(page.from, page.to);
