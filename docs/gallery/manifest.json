@@ -17,12 +17,12 @@
       "visualPreset": "signal-flow",
       "animation": "trace",
       "engineeringProfile": null,
-      "nodeCount": 12,
-      "edgeCount": 11,
-      "artifactBytes": 950528,
-      "artifactSha256": "3923a689a68b6a10e50ce3fda8a3225cae1874e76b44425495387daffdb042c5",
-      "sourceBytes": 4939,
-      "sourceSha256": "d67965d50872c97e4ff3476271e645bf19fab6b3ab44e111bdb44b063e3aa36f",
+      "nodeCount": 14,
+      "edgeCount": 14,
+      "artifactBytes": 956715,
+      "artifactSha256": "21a67aad40c6a9fb05d7c82fa5c3c64b91582dfe1198b0683e60564e9839d64b",
+      "sourceBytes": 5914,
+      "sourceSha256": "a0894f1b1fdcd680995ef6477236bbb61a834e0d212ed4bd6f6353e3b1aa6f3f",
       "checks": [
         {
           "name": "single_svg",
@@ -77,18 +77,18 @@
           "containerBorderRuns": 0,
           "labelRouteClearanceIssues": 0,
           "labelCanvasOverflowIssues": 0,
-          "minLabelRouteClearance": 29,
+          "minLabelRouteClearance": 37,
           "desktopReadabilityIssues": 0,
           "viewportHeightIssues": 0,
-          "minProjectedNodeTextPx": 6.714801444043322,
-          "maxBends": 0,
+          "minProjectedNodeTextPx": 6.625111308993767,
+          "maxBends": 1,
           "routesOverSuggestedBends": 0,
-          "maxStretch": 1,
-          "routesOverSuggestedStretch": 0,
+          "maxStretch": 20.333,
+          "routesOverSuggestedStretch": 1,
           "minSegmentPx": 8,
           "minInteriorSegmentPx": null,
-          "shortSegmentCount": 2,
-          "shortEndpointSegmentCount": 2,
+          "shortSegmentCount": 9,
+          "shortEndpointSegmentCount": 9,
           "shortInteriorSegmentCount": 0,
           "microSegmentCount": 0
         },
@@ -100,7 +100,20 @@
         },
         "routeReview": {
           "crossings": [],
-          "detours": []
+          "detours": [
+            {
+              "relationship": {
+                "id": "planner-route",
+                "from": "planner",
+                "to": "router",
+                "label": "",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "bends": 1,
+              "stretch": 20.333
+            }
+          ]
         },
         "leadingSpace": {
           "measured": false,
@@ -121,8 +134,8 @@
             "id": "user"
           },
           "minimumSourceTextPx": 8,
-          "minimumProjectedTextPx": 6.714801444043322,
-          "semanticTextCount": 29
+          "minimumProjectedTextPx": 6.625111308993767,
+          "semanticTextCount": 36
         },
         "issues": []
       }

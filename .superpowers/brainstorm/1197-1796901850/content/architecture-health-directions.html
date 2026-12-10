@@ -1,0 +1,77 @@
+<h2>Which architecture-improvement experience should come first?</h2>
+<p class="subtitle">All three use evidence from a real repository. They differ in whether Archify leads with the map, the guided steps, or a combined workspace.</p>
+
+<div class="cards">
+  <div class="card" data-choice="map-first" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="mockup">
+        <div class="mockup-header">A. Map-first health overlay</div>
+        <div class="mockup-body">
+          <div class="mock-nav">Architecture map | Health</div>
+          <div class="section">
+            <div class="mock-content">Web UI --> API --> Orders --> Database</div>
+            <div class="placeholder">Orders: coupling hotspot</div>
+          </div>
+          <div class="mock-sidebar">Evidence: imports + source locations<br>Action: create optimization task</div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>Map-first</h3>
+      <p>Keep the architecture diagram central; overlay health signals and open source evidence from a hotspot.</p>
+      <div class="pros-cons">
+        <div class="pros"><h4>Tradeoff</h4><ul><li>Fastest path from structure to evidence</li><li>Builds on the existing diagram + analysis view</li></ul></div>
+        <div class="cons"><h4>Watch for</h4><ul><li>Busy maps can become hard to read</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" data-choice="guided-flow" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="mockup">
+        <div class="mockup-header">B. Guided improvement flow</div>
+        <div class="mockup-body">
+          <div class="mock-nav">1 Analyze > 2 Choose > 3 Plan > 4 Change > 5 Verify</div>
+          <div class="section">
+            <div class="mock-content">Choose a finding<br>Review its evidence<br>Generate a scoped task</div>
+            <div class="placeholder">Re-analyze and compare</div>
+          </div>
+          <button class="mock-button">Continue with selected finding</button>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>Guided flow</h3>
+      <p>Make the improvement steps explicit, from selecting a verified finding through a before/after check.</p>
+      <div class="pros-cons">
+        <div class="pros"><h4>Tradeoff</h4><ul><li>Clear, repeatable optimization process</li><li>Strong checkpoints for evidence and scope</li></ul></div>
+        <div class="cons"><h4>Watch for</h4><ul><li>More interaction than an expert may need</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" data-choice="unified-workspace" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="mockup">
+        <div class="mockup-header">C. Unified architecture workspace</div>
+        <div class="mockup-body">
+          <div class="mock-nav">Map | Health | Improvement plan | Before/after</div>
+          <div style="display:flex;gap:8px">
+            <div class="mock-content">Live architecture map<br>highlighted hotspot</div>
+            <div class="mock-sidebar">Source evidence<br>Priority + rationale<br>Proposed task<br>Validation result</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>Unified workspace</h3>
+      <p>Bring the map, health findings, visual choices, and improvement plan together in one persistent view.</p>
+      <div class="pros-cons">
+        <div class="pros"><h4>Tradeoff</h4><ul><li>Best supports the full understand-to-improve journey</li></ul></div>
+        <div class="cons"><h4>Watch for</h4><ul><li>Largest scope; risks crowding and coupling surfaces</li></ul></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<p class="subtitle">Select the direction you'd start with, or tell me what is missing. Visual styling for diagram types and project forks can be designed as a separate, connected workstream.</p>
