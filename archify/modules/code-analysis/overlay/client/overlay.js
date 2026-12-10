@@ -1268,7 +1268,8 @@
       if (f.message !== findingTitle(f)) h += '<div class="external-message">' + esc(f.message) + '</div>';
       h += ("<dl class=\"external-facts evidence-state\">" + "<div>" + "<dt>" + tr("Source snapshot") + "</dt>" + "<dd>" + tr("Captured at analysis time") + "</dd>" + "</div>" + "<div>" + "<dt>" + tr("Report binding") + "</dt>" + "<dd>") + esc(bindingLabel(f.external.binding)) + '</dd></div></dl>';
       if (f.external.binding !== 'verified') h += '<p class="external-notice">' + (f.external.binding === 'changed' ? tr("The report describes an older source version. Regenerate the source report before accepting this finding.") : tr("The report is not bound to a verified source version. Check the claim against current code; this limitation is included in the task.")) + '</p>';
-      h += evidencePreview(f) + reviewHtmlForFinding(f) + taskHtml(f) + externalProvenance(f);
+      h += evidencePreview(f) + reviewHtmlForFinding(f)
+        + '<section class="finding-workflow">' + taskHtml(f) + verificationHtml() + '</section>' + externalProvenance(f);
       if (!standalone && !(f.componentIds || []).length) h += ("<p class=\"ev\">" + tr("Not mapped to this diagram. The source location and task remain available.") + "</p>");
     } else {
     if (f.code !== 'redundancy/duplicate-block') h += '<div class="k">' + esc(GROUPS[f.code] || f.code) + ' · ' + esc(scope.label) + '</div>';
@@ -1281,7 +1282,7 @@
     h += '<div class="level"><b>' + esc(tr(lvl.name)) + '</b> — ' + esc(findingWhat(f)) + (f.code === 'redundancy/duplicate-block' ? '' : '<br>' + esc(explanation)) + '</div>' + locationHtml;
     h += (f.code === 'redundancy/duplicate-block' ? '' : quickHandoff(f)) + ("<div class=\"k evidence-label\">" + tr("Code evidence") + "</div>") + evidencePreview(f) + reviewHtmlForFinding(f);
     if (f.code === 'redundancy/duplicate-block') h += quickHandoff(f);
-    h += nextStepHtml(f) + taskHtml(f);
+    h += nextStepHtml(f) + '<section class="finding-workflow">' + taskHtml(f) + verificationHtml() + '</section>';
     if ((f.componentIds || []).length) h += ("<button type=\"button\" class=\"locate\">" + tr("Locate related components") + "</button>");
     else if (!standalone) h += ("<p class=\"ev\">" + tr("Not mapped to this diagram. Use the code evidence above.") + "</p>");
     var pic = f.code === 'coupling/import-cycle' || f.code === 'coupling/cycle' ? cycleDiagram(scope, [f]) : f.code === 'coupling/hub' ? hubDiagram(scope, [f]) : f.code === 'architecture/boundary' ? boundaryDiagram([f]) : f.code === 'complexity/function' ? complexityDiagram([f]) : '';
@@ -1300,6 +1301,7 @@
     detail.querySelectorAll('[data-finding]').forEach(function (el) { el.addEventListener('click', function () { showFinding(el.getAttribute('data-finding')); }); });
     wireRefs();
     wireTasks();
+    window.__archifyWireVerification(detail, data.verification, tr);
     wireReview(f, parent);
     var heading = detail.querySelector('h3'); heading.tabIndex = -1; heading.focus({ preventScroll: true });
   }

@@ -403,6 +403,8 @@ html[data-bauify-focus="on"] #bauify-layer g.count.focus rect { opacity: 1; }
 #bauify-reader .priority-card .ai-task:not([open]) { display: none; }
 #bauify-reader .priority-card .ai-task[open] { margin: 10px 0 0; }
 #bauify-detail .finding-location { margin: 4px 0 8px; color: var(--text-muted); font: 12px/1.55 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+#bauify-detail .finding-workflow { margin-top: 16px; padding-top: 8px; border-top: 1px solid var(--panel-border, #1e293b); overflow-wrap: anywhere; }
+#bauify-detail .finding-workflow .verify-change { margin-inline: 0; }
 #bauify-reader .section-heading { margin: 24px 0 10px; }
 #bauify-reader .section-heading h4 { font-size: 15px; }
 #bauify-reader > #bauify-overview > details > summary { font-size: 14px; }
