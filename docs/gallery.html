@@ -291,7 +291,7 @@
             <header class="card-header">
               <div class="card-index">01</div>
               <div class="card-title-wrap">
-                <div class="card-kicker">Workflow / 12 nodes</div>
+                <div class="card-kicker">Workflow / 14 nodes</div>
                 <h3 class="card-title" data-en="Agent Tool Call" data-zh="智能体工具调用">Agent Tool Call</h3>
               </div>
               <div class="card-mode">signal-flow + trace</div>
@@ -305,8 +305,8 @@
               <div class="receipt" aria-label="Validation receipt">
                 <div class="receipt-cell"><span class="receipt-label">Artifact</span><span class="receipt-value ok">9/9 pass</span></div>
                 <div class="receipt-cell"><span class="receipt-label">Composition</span><span class="receipt-value ok" title="0 crossings · 0 border runs · 0 micro segments · 0 cramped turns">SHOWCASE · PASS</span></div>
-                <div class="receipt-cell"><span class="receipt-label">Graph</span><span class="receipt-value">12N · 11E</span></div>
-                <div class="receipt-cell"><span class="receipt-label">SHA-256</span><span class="receipt-value" title="3923a689a68b6a10e50ce3fda8a3225cae1874e76b44425495387daffdb042c5">3923a689a68b</span></div>
+                <div class="receipt-cell"><span class="receipt-label">Graph</span><span class="receipt-value">14N · 14E</span></div>
+                <div class="receipt-cell"><span class="receipt-label">SHA-256</span><span class="receipt-value" title="21a67aad40c6a9fb05d7c82fa5c3c64b91582dfe1198b0683e60564e9839d64b">21a67aad40c6</span></div>
               </div>
               <div class="card-actions">
                 <a class="card-link primary" href="gallery/artifacts/agent-tool-call.workflow.html#focus=planner" target="_blank" rel="noopener" data-en="Explore focus ↗" data-zh="探索聚焦路径 ↗">Explore focus ↗</a>
@@ -823,12 +823,12 @@ receipt 144 checks / 16 artifacts / deterministic hashes</pre>
       "visualPreset": "signal-flow",
       "animation": "trace",
       "engineeringProfile": null,
-      "nodeCount": 12,
-      "edgeCount": 11,
-      "artifactBytes": 950528,
-      "artifactSha256": "3923a689a68b6a10e50ce3fda8a3225cae1874e76b44425495387daffdb042c5",
-      "sourceBytes": 4939,
-      "sourceSha256": "d67965d50872c97e4ff3476271e645bf19fab6b3ab44e111bdb44b063e3aa36f",
+      "nodeCount": 14,
+      "edgeCount": 14,
+      "artifactBytes": 956715,
+      "artifactSha256": "21a67aad40c6a9fb05d7c82fa5c3c64b91582dfe1198b0683e60564e9839d64b",
+      "sourceBytes": 5914,
+      "sourceSha256": "a0894f1b1fdcd680995ef6477236bbb61a834e0d212ed4bd6f6353e3b1aa6f3f",
       "checks": [
         {
           "name": "single_svg",
@@ -883,18 +883,18 @@ receipt 144 checks / 16 artifacts / deterministic hashes</pre>
           "containerBorderRuns": 0,
           "labelRouteClearanceIssues": 0,
           "labelCanvasOverflowIssues": 0,
-          "minLabelRouteClearance": 29,
+          "minLabelRouteClearance": 37,
           "desktopReadabilityIssues": 0,
           "viewportHeightIssues": 0,
-          "minProjectedNodeTextPx": 6.714801444043322,
-          "maxBends": 0,
+          "minProjectedNodeTextPx": 6.625111308993767,
+          "maxBends": 1,
           "routesOverSuggestedBends": 0,
-          "maxStretch": 1,
-          "routesOverSuggestedStretch": 0,
+          "maxStretch": 20.333,
+          "routesOverSuggestedStretch": 1,
           "minSegmentPx": 8,
           "minInteriorSegmentPx": null,
-          "shortSegmentCount": 2,
-          "shortEndpointSegmentCount": 2,
+          "shortSegmentCount": 9,
+          "shortEndpointSegmentCount": 9,
           "shortInteriorSegmentCount": 0,
           "microSegmentCount": 0
         },
@@ -906,7 +906,20 @@ receipt 144 checks / 16 artifacts / deterministic hashes</pre>
         },
         "routeReview": {
           "crossings": [],
-          "detours": []
+          "detours": [
+            {
+              "relationship": {
+                "id": "planner-route",
+                "from": "planner",
+                "to": "router",
+                "label": "",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "bends": 1,
+              "stretch": 20.333
+            }
+          ]
         },
         "leadingSpace": {
           "measured": false,
@@ -927,8 +940,8 @@ receipt 144 checks / 16 artifacts / deterministic hashes</pre>
             "id": "user"
           },
           "minimumSourceTextPx": 8,
-          "minimumProjectedTextPx": 6.714801444043322,
-          "semanticTextCount": 29
+          "minimumProjectedTextPx": 6.625111308993767,
+          "semanticTextCount": 36
         },
         "issues": []
       }

@@ -168,6 +168,16 @@ test('prepared workbench localizes, copies first-screen evidence, keeps comparis
     await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:false});
     await run('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
     await assertFirstCopyVisible(locale+' narrow');
+    await run("document.querySelector('#bauify-overview .bauify-item').click()");
+    const workflowLayout = await run(`(() => {
+      const detail = document.getElementById('bauify-detail');
+      const workflow = detail.querySelector('.finding-workflow');
+      return { present: Boolean(workflow), fits: detail.scrollWidth <= detail.clientWidth, overflow: document.documentElement.scrollWidth > innerWidth };
+    })()`);
+    assert.equal(workflowLayout.present, true, locale + ': selected finding exposes the task and verification workflow');
+    assert.equal(workflowLayout.fits, true, locale + ': selected finding workflow fits the detail panel');
+    assert.equal(workflowLayout.overflow, false, locale + ': workflow does not cause horizontal page overflow');
+    await run("document.querySelector('#bauify-detail .back').click()");
     await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
     for (const theme of ['light','dark']) {
       await run(`if(document.documentElement.getAttribute('data-theme')!==${JSON.stringify(theme)})document.getElementById('btn-theme').click()`);
@@ -256,12 +266,12 @@ test('prepared workbench localizes, copies first-screen evidence, keeps comparis
     const { nodeId } = await send('DOM.querySelector', { nodeId: root.nodeId, selector });
     await send('DOM.setFileInputFiles', { nodeId, files: [file] });
   };
-  const submit = async () => {
-    const point = await run("(()=>{const b=document.querySelector('.verify-change button[type=submit]'); b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();const x=r.x+r.width/2,y=r.y+r.height/2;return {x,y,hit:document.elementFromPoint(x,y)===b};})()");
+  const submit = async (selector = '.verify-change') => {
+    const point = await run(`(()=>{const b=document.querySelector(${JSON.stringify(selector + ' button[type=submit]')}); b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();const x=r.x+r.width/2,y=r.y+r.height/2;return {x,y,hit:document.elementFromPoint(x,y)===b};})()`);
     assert.equal(point.hit, true, 'the receipt submit button accepts normal pointer input');
     await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: point.x, y: point.y, button: 'left', clickCount: 1 });
     await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: point.x, y: point.y, button: 'left', clickCount: 1 });
-    await run("new Promise((resolve,reject)=>{const deadline=Date.now()+3000;const poll=()=>document.querySelector('.verify-preview').textContent||document.querySelector('.verify-status').textContent?resolve():Date.now()>deadline?reject(new Error('receipt did not finish')):setTimeout(poll,20);poll();})");
+    await run(`new Promise((resolve,reject)=>{const root=document.querySelector(${JSON.stringify(selector)});const deadline=Date.now()+3000;const poll=()=>root.querySelector('.verify-preview').textContent||root.querySelector('.verify-status').textContent?resolve():Date.now()>deadline?reject(new Error('receipt did not finish')):setTimeout(poll,20);poll();})`);
   };
   // The receipt form lives in the reader, which starts closed beside the diagram; opening it renders the overview.
   if (await run("document.getElementById('bauify-reader').classList.contains('fly-closed')")) {
@@ -304,6 +314,11 @@ test('prepared workbench localizes, copies first-screen evidence, keeps comparis
   assert.ok(await run("document.querySelectorAll('.finding-list [data-finding]').length > 0"), 'Chinese search matches the visible localized title');
   await run("document.querySelector('.findings-back').click()");
   await run("document.querySelector('.priority-card [data-finding]').click()");
+  assert.equal(await run("Boolean(document.querySelector('#bauify-detail .finding-workflow .verify-change form'))"), true, 'the selected finding exposes live verification');
+  await run("document.querySelector('#bauify-detail .finding-workflow .verify-change summary').click()");
+  await choose('#bauify-detail .verify-task', taskFile);
+  await submit('#bauify-detail .finding-workflow .verify-change');
+  assert.match(await run("document.querySelector('#bauify-detail .verify-preview').textContent"), /未再检出.*没有报告项目检查结果/s);
   assert.equal(await run("document.querySelector('#bauify-detail .quick-copy').getAttribute('aria-label')"), '复制任务给 AI');
   assert.equal(await run("Boolean(document.querySelector('#bauify-detail .finding.warning'))"), true, 'zh-CN detail keeps canonical severity CSS class');
   assert.match(await run("document.querySelector('#bauify-detail').textContent"), /源码证据/);
@@ -335,6 +350,8 @@ test('prepared workbench localizes, copies first-screen evidence, keeps comparis
   const graph = read('module-graph.json'), findings = read('findings.json'), review = read('review.json');
   review.comparison.comparable = false;
   review.comparison.reasons = ['Analysis configuration changed.'];
+  const savedFinding = { id: 'ARCH-ffffffffffff', title: 'Earlier selected finding', code: 'complexity/function', severity: 'warning', where: 'src/alpha/prior.ts' };
+  review.comparison.notDetected = [{ id: savedFinding.id, code: savedFinding.code, severity: savedFinding.severity, message: savedFinding.title }];
   const acceptedId = findings.diagnostics.find(item => item.severity === 'warning')?.id;
   if (acceptedId) review.findings = { ...(review.findings || {}), [acceptedId]: { status: 'accepted', reason: 'baseline check' } };
   const overlay = buildOverlay({ ir, graph, facts: read('raw-facts.json'), findings: findings.diagnostics, findingsDocument: findings,
@@ -345,6 +362,20 @@ test('prepared workbench localizes, copies first-screen evidence, keeps comparis
   assert.match(await run("document.querySelector('.comparison-banner').textContent"), /不能直接比较/);
   assert.equal(await run("document.querySelector('.comparison-banner').classList.contains('positive')"), false);
   assert.equal(await run("Boolean(document.querySelector('#bauify-overview .bauify-item.accepted'))"), true, 'zh-CN overview keeps canonical accepted CSS class');
+  await run(`window.__archifyRestoreReading(${JSON.stringify({
+    reading: { kind: 'finding', id: savedFinding.id, parent: 'summary' },
+    open: true,
+    selectedFinding: savedFinding,
+  })})`);
+  const missingOutcome = await run(`(() => {
+    const outcome = document.querySelector('.missing-finding-outcome');
+    return { text: outcome?.textContent || '', positive: outcome?.classList.contains('positive') || false, detailHidden: document.getElementById('bauify-detail').hidden };
+  })()`);
+  assert.match(missingOutcome.text, /Earlier selected finding/);
+  assert.match(missingOutcome.text, /不能直接比较/);
+  assert.match(missingOutcome.text, /发现未再出现，不等于已经修好/);
+  assert.equal(missingOutcome.positive, false, 'a non-comparable absence is not positive');
+  assert.equal(missingOutcome.detailHidden, true, 'a missing selection is not replaced with another finding');
   await run("document.querySelector('.views-option[data-view=atlas]').click()");
   assert.equal(await run("Boolean(document.querySelector('#bauify-atlas .row.accepted'))"), true, 'zh-CN Atlas keeps canonical accepted CSS class');
   const fallback = prepare('fr');

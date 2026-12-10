@@ -63,6 +63,10 @@ test('AI task reader: evidence first, live validation, clipboard fallback, downl
   await navigate(view.url);
   await run("document.getElementById('code-analysis-start').click()");
   await wait("document.documentElement.getAttribute('data-bauify') === 'on'");
+  if (await run("document.getElementById('bauify-reader').classList.contains('fly-closed')")) {
+    await run("document.querySelector('#bauify-stage .first-all').click()");
+  }
+  await wait("document.getElementById('bauify-overview').innerText.includes('Not checked: duplicate code, project coding conventions')");
   await run("window.taskRequests = []; var nativeFetch = window.fetch; window.fetch = function (url, options) { if (url === '/task') window.taskRequests.push(JSON.parse(options.body)); return nativeFetch.apply(this, arguments); };");
   assert.match(await run("document.getElementById('bauify-overview').innerText"), /Not checked: duplicate code, project coding conventions/);
   assert.equal(await run("!!document.querySelector('.priority-card .where')"), false, 'the source path is shown in the finding, not the priority card');
@@ -71,7 +75,22 @@ test('AI task reader: evidence first, live validation, clipboard fallback, downl
     await run("document.querySelector('#bauify-overview .bauify-item').click()");
     await wait("!document.getElementById('bauify-detail').hidden");
   };
+  const reanalyze = async () => {
+    const loaded = browser.cdp.waitFor('Page.loadEventFired', session);
+    await run("document.getElementById('analysis-refresh').click()");
+    await loaded;
+    await wait("document.documentElement.getAttribute('data-bauify') === 'on' && document.getElementById('analysis-refresh') && !document.getElementById('analysis-refresh').disabled");
+  };
   await openFinding();
+  const selectedFinding = await run(`(() => {
+    const detail = document.getElementById('bauify-detail');
+    const id = detail.querySelector('.ai-task').getAttribute('data-task-id');
+    const finding = JSON.parse(document.getElementById('bauify-analysis').textContent).findings.find(item => item.id === id);
+    return { id, title: detail.querySelector('h3').textContent, code: finding.code, severity: finding.severity, where: detail.querySelector('.finding-location')?.textContent || '' };
+  })()`);
+  assert.equal(await run("Boolean(document.querySelector('#bauify-detail .finding-workflow .ai-task'))"), true, 'the selected finding keeps its task workflow together');
+  assert.equal(await run("Boolean(document.querySelector('#bauify-detail .finding-workflow .verify-change'))"), true, 'verification is available beside the selected finding');
+  assert.equal(await run("Boolean(document.querySelector('.toolbar #analysis-refresh'))"), true, 'the existing global re-analysis action remains available');
   assert.match(await run("document.querySelector('#bauify-detail .finding-location').innerText"), /deeply_nested.*\.py:1/);
   assert.equal(await run("document.activeElement === document.querySelector('#bauify-detail h3')"), true);
   assert.equal(await run("document.querySelector('#bauify-detail .relationship').open"), false);
@@ -133,18 +152,39 @@ test('AI task reader: evidence first, live validation, clipboard fallback, downl
   await wait("/newer analysis snapshot/.test(document.querySelector('#bauify-detail .task-status').textContent)");
   assert.equal(await run("document.querySelector('#bauify-detail .task-copy').disabled"), true, 'a stable ID must not mix old page evidence with a newer task');
   assert.equal(await run("taskRequests.length > 0 && taskRequests.every(r => r.expected && r.ids.every(id => r.expected[id] === JSON.parse(document.getElementById('bauify-analysis').textContent).findings.find(f => f.id === id).reviewTarget))"), true, 'native preview, quick copy, refresh and download requests bind the claim displayed by the page');
-  // The current finding is retained on refresh; return before testing the overview.
-  await run("document.querySelector('#bauify-detail .back').click()");
+  const addedSource = source.replace('dispatch_workflow_with_a_long_descriptive_name', 'new_complex_workflow_with_a_long_descriptive_name');
+  fs.writeFileSync(sourceFile, source.replace('return 0', 'return 100') + '\n' + addedSource);
+  await reanalyze();
+  const changedComparison = await run("JSON.parse(document.getElementById('bauify-analysis').textContent).overview.review.comparison");
+  assert.equal(changedComparison.comparable, true);
+  assert.ok(changedComparison.evidenceChanged.includes(selectedFinding.id));
+  assert.equal(await run("document.querySelector('#bauify-detail .ai-task').getAttribute('data-task-id')"), selectedFinding.id, 're-analysis retains the selected finding');
+  assert.match(await run("document.querySelector('#bauify-detail .finding-comparison-outcome').textContent"), /Evidence changed/);
+  const newFindingId = await run(`(() => {
+    const data = JSON.parse(document.getElementById('bauify-analysis').textContent);
+    return data.findings.find(finding => data.overview.review.comparison.new.includes(finding.id) && finding.id !== ${JSON.stringify(selectedFinding.id)})?.id || null;
+  })()`);
+  assert.ok(newFindingId, 'the added finding is present in the comparison');
+  await run(`window.__archifyShowFinding(${JSON.stringify(newFindingId)}, 'summary')`);
+  assert.match(await run("document.querySelector('#bauify-detail .finding-comparison-outcome').textContent"), /new in the current comparison/);
+  await run(`window.__archifyShowFinding(${JSON.stringify(selectedFinding.id)}, 'summary')`);
+  fs.writeFileSync(sourceFile, 'def dispatch_workflow_with_a_long_descriptive_name(kind):\n    return kind\n\n' + addedSource);
+  await reanalyze();
+  const missingComparison = await run("JSON.parse(document.getElementById('bauify-analysis').textContent).overview.review.comparison");
+  assert.equal(missingComparison.comparable, true);
+  assert.ok(missingComparison.notDetected.some(finding => finding.id === selectedFinding.id));
+  assert.ok(missingComparison.unchanged > 0, 'the added finding remains unchanged in the comparison');
+  assert.match(await run("document.querySelector('.missing-finding-outcome').textContent"), new RegExp(selectedFinding.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  assert.match(await run("document.querySelector('.missing-finding-outcome').textContent"), /No longer detected/);
+  assert.match(await run("document.querySelector('.missing-finding-outcome').textContent"), /does not prove a fix/);
+  assert.equal(await run("document.querySelector('.missing-finding-outcome').classList.contains('positive')"), false);
+  assert.equal(await run("document.getElementById('bauify-detail').hidden"), true, 'a disappeared finding is not silently replaced');
+  await run(`window.__archifyShowFinding(${JSON.stringify(newFindingId)}, 'summary')`);
+  assert.match(await run("document.querySelector('#bauify-detail .finding-comparison-outcome').textContent"), /unchanged in the comparison/);
   // Large reports remain navigable; accepted findings stay out of priority slots.
   fs.writeFileSync(sourceFile, source);
   const manyFile = path.join(root, 'many.py');
   fs.writeFileSync(manyFile, Array.from({ length: 120 }, (_, i) => source.replace('dispatch_workflow_with_a_long_descriptive_name', 'dispatch_' + i)).join('\n'));
-  const reanalyze = async () => {
-    const loaded = browser.cdp.waitFor('Page.loadEventFired', session);
-    await run("document.querySelector('#bauify-overview .bauify-reanalyze').click()");
-    await loaded;
-    await wait("document.documentElement.getAttribute('data-bauify') === 'on' && !document.getElementById('bauify-overview').hidden");
-  };
   await reanalyze();
   assert.equal(await run("JSON.parse(document.getElementById('bauify-analysis').textContent).totals.findings"), 122, '121 complex functions plus many.py itself, reported as a very large file');
   assert.equal(await run("document.querySelectorAll('#bauify-overview .bauify-item .n').length"), 3);
@@ -170,6 +210,7 @@ test('AI task reader: evidence first, live validation, clipboard fallback, downl
   assert.ok(embedded);
   const payload = JSON.parse(embedded[1]);
   payload.snippets = {};
+  payload.verification = null;
   payload.overview.review = { comparison: { new: [], evidenceChanged: [], notDetected: [], comparable: false, reasons: [{ code: 'scope-changed', message: 'Excluded file roles changed.' }] } };
   const unavailableFile = path.join(scratch, 'source-unavailable.html');
   fs.writeFileSync(unavailableFile, staticHtml.replace(embedded[1], () => JSON.stringify(payload).replace(/<\//g, '<\\/')));
@@ -179,6 +220,8 @@ test('AI task reader: evidence first, live validation, clipboard fallback, downl
   assert.match(await run("document.querySelector('.comparison-banner').textContent"), /Excluded file roles changed\./);
   assert.doesNotMatch(await run("document.querySelector('.comparison-banner').textContent"), /\[object Object\]/);
   await openFinding();
+  assert.match(await run("document.querySelector('#bauify-detail .finding-workflow .verify-change').textContent"), /Download the task JSON before editing/);
+  assert.equal(await run("Boolean(document.querySelector('#bauify-detail .finding-workflow form'))"), false, 'an offline finding does not offer a live verification form');
   assert.match(await run("document.querySelector('.inline-evidence').textContent"), /Source unavailable/);
   await run("document.querySelector('.inline-evidence .ref').click()");
   assert.match(await run("document.getElementById('bauify-code').innerText"), /Source is unavailable/);
